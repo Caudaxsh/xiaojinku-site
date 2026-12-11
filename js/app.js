@@ -8,7 +8,7 @@ import { createPet } from './pet/pet.js';
 import { readPackFile } from './pet/pack.js';
 
 const APP_NAME = 'Cash Volcab';
-const APP_VERSION = '2.12.0';
+const APP_VERSION = '2.12.1';
 const DEFAULT_SETTINGS = { newPerDay: 50, autoPlay: true, playInSilent: true, musicMode: 'duck', pet: true, petQuiet: false };
 
 const S = {
@@ -598,15 +598,25 @@ async function flipCard() {
   const st = S.study;
   if (!st || st.flipped || st.busy) return;
   st.busy = true;
-  const el = $('#card');
-  if (el && !reduceMotion) {
-    el.classList.add('flip-out');
-    await sleep(130);
+  try {
+    const el = $('#card');
+    if (el && !reduceMotion) {
+      el.classList.add('flip-out');
+      await sleep(130);
+    }
+    st.flipped = true;
+    st.busy = false;
+    renderStudy(reduceMotion ? '' : 'flip-in');
+    scrollTo(0, 0);
+  } catch (err) {
+    // Never leave the card stuck half-turned: show the back without the animation.
+    st.busy = false;
+    st.flipped = true;
+    try { renderStudy(''); } catch { /* nothing more to do */ }
+    console.error(err);
+  } finally {
+    st.busy = false;
   }
-  st.flipped = true;
-  st.busy = false;
-  renderStudy(reduceMotion ? '' : 'flip-in');
-  scrollTo(0, 0);
 }
 
 function advance() {

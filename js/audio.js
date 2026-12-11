@@ -95,7 +95,8 @@ export function setLoud(on) { loud = Boolean(on); }
 export function setMusicMode(mode) { musicMode = mode === 'pause' ? 'pause' : 'duck'; }
 
 function session(type) {
-  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* not supported */ }
+  // Only touch the session when it really changes: repeated writes while audio is starting can stall Safari.
+  try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch { /* not supported */ }
 }
 /** The session type to ask for while a recording plays, with a fallback if this iOS lacks the newer one. */
 function wordSession() {
@@ -108,7 +109,6 @@ function wordSession() {
 }
 // When a recording ends, hand the audio focus back so music can carry on / resume.
 player.addEventListener('ended', () => session('auto'));
-player.addEventListener('pause', () => { if (player.ended || player.currentTime === 0) session('auto'); });
 
 export function cambridgeUrl(word) {
   const w = word.trim().toLowerCase();
@@ -165,7 +165,6 @@ export function unlockAudio() {
     speechSynthesis.onvoiceschanged = loadVoices;
   }
   if (loud) {
-    wordSession();
     player.src = SILENT;
     const p = player.play();
     if (p && p.catch) p.catch(() => {});
