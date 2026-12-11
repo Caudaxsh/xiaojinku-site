@@ -171,6 +171,20 @@ body.studying .tabs { display: none; }
   background: var(--ink); border-color: #263052; color: var(--paper);
   box-shadow: inset 0 0 0 1px rgba(201, 169, 106, 0.3), 0 16px 36px -18px rgba(14, 20, 40, 0.6);
 }
+.card.front.redo {
+  background: #A8312B; border-color: #7E211C; color: #FFF6F2;
+  box-shadow: 0 16px 36px -18px rgba(120, 25, 20, 0.65);
+}
+.redo .word, .redo .ipa, .redo .hint, .redo .card-top .muted { color: #FFF6F2; }
+.redo .ipa, .redo .hint, .redo .card-top .muted { color: rgba(255, 246, 242, 0.78); }
+.redo .speak-big { background: #FFF6F2; color: #8A241F; }
+.redo .speak-big .ic { stroke: #8A241F; }
+.redo .sentences li { background: #8F2723; border-color: rgba(255, 246, 242, 0.2); color: #FFF6F2; }
+.redo .sentences li::before { color: #FFD9C9; }
+.redo .hit { color: #FFD9C9; }
+.redo .mini-speak { background: transparent; border-color: rgba(255, 246, 242, 0.4); color: #FFF6F2; }
+.redo .mini-speak .ic { stroke: #FFF6F2; }
+.chip.redo-chip { background: #A8312B; color: #FFF6F2; font-size: 11.5px; }
 .review2 .word { color: var(--paper); }
 .review2 .ipa { color: rgba(249, 248, 246, 0.72); }
 .review2 .speak-big { background: var(--gold); color: var(--ink); }

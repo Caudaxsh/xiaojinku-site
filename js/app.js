@@ -8,7 +8,7 @@ import { createPet } from './pet/pet.js';
 import { readPackFile } from './pet/pack.js';
 
 const APP_NAME = 'Cash Volcab';
-const APP_VERSION = '2.12.1';
+const APP_VERSION = '2.13.0';
 const DEFAULT_SETTINGS = { newPerDay: 50, autoPlay: true, playInSilent: true, musicMode: 'duck', pet: true, petQuiet: false };
 
 const S = {
@@ -501,10 +501,13 @@ function renderStudy(animate = '') {
 
   // A card that comes back for its follow-up review is drawn dark on the front.
   const second = !st.practice && srs.isSecondReview(card);
+  const redo = !st.practice && Boolean(card.redo) && card.status !== 'mastered'; // imported again: not learned well, red front
   const badge = st.practice
     ? '<span class="chip quiet">練習</span>'
     : entry.retry
       ? '<span class="chip quiet">再看一次</span>'
+      : redo
+        ? `<span class="chip gold">${icon('reviewing', { size: 13 })}再學一次</span>`
       : second
         ? `<span class="chip gold">${icon('reviewing', { size: 13 })}第 2 次複習</span>`
         : card.status === 'new' ? '<span class="chip">NEW</span>' : starsHtml(card.stars);
@@ -513,7 +516,7 @@ function renderStudy(animate = '') {
   let nav = '';
   if (!st.flipped) {
     face = `
-      <article class="card front ${second ? 'review2' : ''} ${animate}" id="card" data-act="flip">
+      <article class="card front ${redo ? 'redo' : second ? 'review2' : ''} ${animate}" id="card" data-act="flip">
         <div class="card-top">${badge}<span class="muted small">點卡片翻面</span></div>
         <div class="headword">
           <h1 class="word">${esc(card.word)}</h1>
@@ -916,7 +919,7 @@ function updateImportPreview() {
     <div class="pv-row" data-key="${esc(wordKey(c.word))}">
       <button class="pv-del" data-act="pv-remove" data-key="${esc(wordKey(c.word))}" aria-label="不匯入 ${esc(c.word)}">不匯入</button>
       <div class="pv pv-swipe">
-        <div class="t"><b>${esc(c.word)}</b>${c.aiStars ? `<span class="small">${'⭐'.repeat(Math.min(c.aiStars, 5))}</span>` : ''}</div>
+        <div class="t"><b>${esc(c.word)}</b>${existing.has(wordKey(c.word)) && S.cards.find((x) => x.id === wordKey(c.word))?.status !== 'new' ? '<span class="chip redo-chip">已學過・將重學</span>' : ''}${c.aiStars ? `<span class="small">${'⭐'.repeat(Math.min(c.aiStars, 5))}</span>` : ''}</div>
         <div class="muted small">${esc(c.meaning)}</div>
         <div class="tags">${cardTags(c)}</div>
         ${warn.has(c.word) ? `<div class="w">⚠ ${warn.get(c.word).map(esc).join('；')}</div>` : ''}
@@ -941,6 +944,7 @@ async function doImport() {
   const base = Date.now();
   let added = 0;
   let updated = 0;
+  let redo = 0;
   const addedIds = [];
   const previous = [];
   const out = result.cards.map((fields, i) => {
@@ -949,7 +953,12 @@ async function doImport() {
     if (prev) {
       updated += 1;
       previous.push(prev);
-      return { ...prev, ...fields, ipa: fields.ipa || prev.ipa, id };
+      const merged = { ...prev, ...fields, ipa: fields.ipa || prev.ipa, id };
+      if (prev.status === 'new') return merged; // never studied yet: nothing to redo
+      // Imported again after being studied = not fully learned. It starts over as a new card
+      // (red front), in today's batch; the old stars and schedule are dropped.
+      redo += 1;
+      return { ...merged, status: 'new', step: 0, relearn: false, due: null, stars: 0, lapses: (prev.lapses || 0) + 1, addedAt: srs.todayStr(), order: base + i, redo: true };
     }
     added += 1;
     addedIds.push(id);
@@ -961,7 +970,7 @@ async function doImport() {
   S.imp = { text: '', result: null, status: '', skip: new Set() };
   pet.emit('done');
   const perDay = S.settings.newPerDay;
-  toast(`已匯入：新增 ${added}${updated ? `、更新 ${updated}` : ''}${added > perDay ? `（每天出 ${perDay} 個新字）` : ''}`);
+  toast(`已匯入：新增 ${added}${updated ? `、更新 ${updated}` : ''}${redo ? `（${redo} 個重複，需重學）` : ''}${added > perDay ? `（每天出 ${perDay} 個新字）` : ''}`);
   go('today');
 }
 
